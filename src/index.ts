@@ -1,0 +1,56 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'path';
+import fs from 'fs';
+import vehicleRoutes from './routes/vehicles';
+
+const dataDir = path.join(process.cwd(), 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(express.json());
+
+app.use(express.static(path.join(process.cwd(), 'public')));
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', message: 'CurbStat API 运行正常' });
+});
+
+app.use('/api/vehicles', vehicleRoutes);
+
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(process.cwd(), 'public', 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`
+    ╔══════════════════════════════════════════════════════════╗
+    ║                                                          ║
+    ║   🚗  CurbStat - 新能源乘用车整备质量追踪系统           ║
+    ║                                                          ║
+    ║   API 服务已启动: http://localhost:${PORT}                     ║
+    ║                                                          ║
+    ║   API 端点:                                              ║
+    ║   GET  /api/health                              健康检查   ║
+    ║   GET  /api/vehicles                            所有记录   ║
+    ║   GET  /api/vehicles/year/:year                 按年查询   ║
+    ║   GET  /api/vehicles/stats/yearly               年度统计   ║
+    ║   GET  /api/vehicles/stats/trend                趋势数据   ║
+    ║   GET  /api/vehicles/stats/compare?baseYear=X   基准对比   ║
+    ║   GET  /api/vehicles/stats/weight-class         重量分级   ║
+    ║   GET  /api/vehicles/stats/power-type           动力分组   ║
+    ║   GET  /api/vehicles/stats/abnormal             异常车型   ║
+    ║   GET  /api/vehicles/stats/summary              总览数据   ║
+    ║   POST /api/vehicles                            添加记录   ║
+    ║   POST /api/vehicles/bulk                       批量添加   ║
+    ║                                                          ║
+    ╚══════════════════════════════════════════════════════════╝
+  `);
+});
+
+export default app;

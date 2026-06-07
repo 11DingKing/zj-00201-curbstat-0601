@@ -1,0 +1,32 @@
+import Database from 'better-sqlite3';
+import path from 'path';
+import fs from 'fs';
+
+const dataDir = path.join(process.cwd(), 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
+
+const dbPath = path.join(dataDir, 'curbstat.db');
+
+const db = new Database(dbPath);
+
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS vehicle_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    model_name TEXT NOT NULL,
+    launch_year INTEGER NOT NULL,
+    curb_weight INTEGER NOT NULL,
+    power_type TEXT NOT NULL CHECK(power_type IN ('纯电', '插混', '增程')),
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_launch_year ON vehicle_records(launch_year);
+  CREATE INDEX IF NOT EXISTS idx_power_type ON vehicle_records(power_type);
+  CREATE INDEX IF NOT EXISTS idx_curb_weight ON vehicle_records(curb_weight);
+`);
+
+export default db;
