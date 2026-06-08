@@ -8,6 +8,11 @@ import {
   AbnormalVehicle,
   TrendDataPoint,
   PowerType,
+  FilterOptions,
+  BrandWeightTrend,
+  BrandRankingItem,
+  SegmentWeightTrend,
+  Segment,
 } from '../types';
 
 const LIGHT_TRUCK_THRESHOLD = 2500;
@@ -18,6 +23,38 @@ const WEIGHT_CLASS_RANGES: Record<WeightClass, { min: number; max: number }> = {
   '偏重': { min: 2000, max: Infinity },
 };
 
+const SEGMENT_NAMES: Record<Segment, string> = {
+  'A00级': '微型轿车',
+  'A0级': '小型轿车',
+  'A级': '紧凑型轿车',
+  'B级': '中型轿车',
+  'C级': '中大型轿车',
+  'D级': '大型轿车',
+  '紧凑SUV': '紧凑型SUV',
+  '中型SUV': '中型SUV',
+  '中大型SUV': '中大型SUV',
+  '大型SUV': '大型SUV',
+  '中型MPV': '中型MPV',
+  '中大型MPV': '中大型MPV',
+  '大型MPV': '大型MPV',
+  '跑车': '跑车',
+  '皮卡': '皮卡',
+};
+
+function parseFilterQuery(query: any): FilterOptions {
+  const filters: FilterOptions = {};
+  if (query.brand && typeof query.brand === 'string') {
+    filters.brand = query.brand;
+  }
+  if (query.segment && typeof query.segment === 'string' && vehicleRepository.isValidSegment(query.segment)) {
+    filters.segment = query.segment as Segment;
+  }
+  if (query.powerType && typeof query.powerType === 'string' && ['纯电', '插混', '增程'].includes(query.powerType)) {
+    filters.powerType = query.powerType as PowerType;
+  }
+  return filters;
+}
+
 export class StatisticsService {
   getWeightClass(curbWeight: number): WeightClass {
     if (curbWeight < WEIGHT_CLASS_RANGES['轻量'].max) return '轻量';
@@ -25,8 +62,8 @@ export class StatisticsService {
     return '偏重';
   }
 
-  getYearlyStats(): YearlyStats[] {
-    const yearlyData = vehicleRepository.getYearlyAverageWeights();
+  getYearlyStats(filters?: FilterOptions): YearlyStats[] {
+    const yearlyData = vehicleRepository.getYearlyAverageWeights(filters);
     if (yearlyData.length === 0) return [];
 
     return yearlyData.map((current, index) => {
@@ -48,22 +85,22 @@ export class StatisticsService {
     });
   }
 
-  getTrendData(): TrendDataPoint[] {
-    const yearlyData = vehicleRepository.getYearlyAverageWeights();
+  getTrendData(filters?: FilterOptions): TrendDataPoint[] {
+    const yearlyData = vehicleRepository.getYearlyAverageWeights(filters);
     return yearlyData.map(d => ({
       year: d.year,
       avgCurbWeight: d.avgWeight,
     }));
   }
 
-  compareWithBaseYear(baseYear: number, targetYear?: number): ComparisonResult | null {
-    const baseYearData = vehicleRepository.getAverageWeightByYear(baseYear);
+  compareWithBaseYear(baseYear: number, targetYear?: number, filters?: FilterOptions): ComparisonResult | null {
+    const baseYearData = vehicleRepository.getAverageWeightByYear(baseYear, filters);
     if (!baseYearData) return null;
 
-    const actualTargetYear = targetYear ?? vehicleRepository.getMaxYear();
+    const actualTargetYear = targetYear ?? vehicleRepository.getMaxYear(filters);
     if (!actualTargetYear) return null;
 
-    const targetYearData = vehicleRepository.getAverageWeightByYear(actualTargetYear);
+    const targetYearData = vehicleRepository.getAverageWeightByYear(actualTargetYear, filters);
     if (!targetYearData) return null;
 
     const weightIncreaseKg = Number((targetYearData.avgWeight - baseYearData.avgWeight).toFixed(1));
@@ -81,8 +118,8 @@ export class StatisticsService {
     };
   }
 
-  getWeightClassStats(): WeightClassStats[] {
-    const allVehicles = vehicleRepository.findAll();
+  getWeightClassStats(filters?: FilterOptions): WeightClassStats[] {
+    const allVehicles = vehicleRepository.findAll(filters);
     const classMap = new Map<WeightClass, { total: number; count: number }>();
 
     for (const v of allVehicles) {
@@ -105,8 +142,8 @@ export class StatisticsService {
     });
   }
 
-  getPowerTypeStats(): PowerTypeStats[] {
-    const data = vehicleRepository.getAverageWeightByPowerType();
+  getPowerTypeStats(filters?: FilterOptions): PowerTypeStats[] {
+    const data = vehicleRepository.getAverageWeightByPowerType(filters);
     const types: PowerType[] = ['纯电', '插混', '增程'];
 
     return types.map(pt => {
@@ -119,10 +156,12 @@ export class StatisticsService {
     });
   }
 
-  getAbnormalVehicles(): AbnormalVehicle[] {
-    const heavyVehicles = vehicleRepository.getVehiclesHeavierThan(LIGHT_TRUCK_THRESHOLD);
+  getAbnormalVehicles(filters?: FilterOptions): AbnormalVehicle[] {
+    const heavyVehicles = vehicleRepository.getVehiclesHeavierThan(LIGHT_TRUCK_THRESHOLD, filters);
     return heavyVehicles.map(v => ({
       modelName: v.modelName,
+      brand: v.brand,
+      segment: v.segment,
       launchYear: v.launchYear,
       curbWeight: v.curbWeight,
       powerType: v.powerType,
@@ -130,13 +169,13 @@ export class StatisticsService {
     }));
   }
 
-  getOverallSummary() {
-    const yearlyStats = this.getYearlyStats();
-    const minYear = vehicleRepository.getMinYear();
-    const maxYear = vehicleRepository.getMaxYear();
+  getOverallSummary(filters?: FilterOptions) {
+    const yearlyStats = this.getYearlyStats(filters);
+    const minYear = vehicleRepository.getMinYear(filters);
+    const maxYear = vehicleRepository.getMaxYear(filters);
 
-    const firstYear = minYear ? vehicleRepository.getAverageWeightByYear(minYear) : null;
-    const lastYear = maxYear ? vehicleRepository.getAverageWeightByYear(maxYear) : null;
+    const firstYear = minYear ? vehicleRepository.getAverageWeightByYear(minYear, filters) : null;
+    const lastYear = maxYear ? vehicleRepository.getAverageWeightByYear(maxYear, filters) : null;
 
     const totalIncrease = firstYear && lastYear
       ? Number((lastYear.avgWeight - firstYear.avgWeight).toFixed(1))
@@ -146,7 +185,7 @@ export class StatisticsService {
       : null;
 
     return {
-      totalRecords: vehicleRepository.count(),
+      totalRecords: vehicleRepository.count(filters),
       yearRange: {
         min: minYear,
         max: maxYear,
@@ -155,8 +194,155 @@ export class StatisticsService {
       totalIncreaseKg: totalIncrease,
       totalIncreasePercent,
       yearlyStats,
-      abnormalCount: this.getAbnormalVehicles().length,
+      abnormalCount: this.getAbnormalVehicles(filters).length,
+      filtersApplied: filters,
     };
+  }
+
+  getAllBrandWeightTrends(): BrandWeightTrend[] {
+    const brands = vehicleRepository.getBrandsWithMultipleYears();
+    const results: BrandWeightTrend[] = [];
+
+    for (const b of brands) {
+      const yearlyData = vehicleRepository.getYearlyAverageWeightsByBrand(b.brand);
+      if (yearlyData.length < 2) continue;
+
+      const firstYear = yearlyData[0];
+      const lastYear = yearlyData[yearlyData.length - 1];
+      const totalIncreaseKg = Number((lastYear.avgWeight - firstYear.avgWeight).toFixed(1));
+      const totalIncreasePercent = Number(((lastYear.avgWeight - firstYear.avgWeight) / firstYear.avgWeight * 100).toFixed(1));
+
+      results.push({
+        brand: b.brand,
+        trend: yearlyData.map(d => ({
+          year: d.year,
+          avgCurbWeight: d.avgWeight,
+          vehicleCount: d.count,
+        })),
+        totalIncreaseKg,
+        totalIncreasePercent,
+        firstYear: b.minYear,
+        lastYear: b.maxYear,
+      });
+    }
+
+    return results.sort((a, b) => b.totalIncreasePercent - a.totalIncreasePercent);
+  }
+
+  getBrandWeightTrend(brand: string): BrandWeightTrend | null {
+    const yearlyData = vehicleRepository.getYearlyAverageWeightsByBrand(brand);
+    if (yearlyData.length < 2) return null;
+
+    const firstYear = yearlyData[0];
+    const lastYear = yearlyData[yearlyData.length - 1];
+    const totalIncreaseKg = Number((lastYear.avgWeight - firstYear.avgWeight).toFixed(1));
+    const totalIncreasePercent = Number(((lastYear.avgWeight - firstYear.avgWeight) / firstYear.avgWeight * 100).toFixed(1));
+
+    return {
+      brand,
+      trend: yearlyData.map(d => ({
+        year: d.year,
+        avgCurbWeight: d.avgWeight,
+        vehicleCount: d.count,
+      })),
+      totalIncreaseKg,
+      totalIncreasePercent,
+      firstYear: firstYear.year,
+      lastYear: lastYear.year,
+    };
+  }
+
+  getBrandWeightRanking(sortBy: 'percent' | 'kg' = 'percent'): BrandRankingItem[] {
+    const brands = vehicleRepository.getBrandsWithMultipleYears();
+    const results: BrandRankingItem[] = [];
+
+    for (const b of brands) {
+      const firstYearData = vehicleRepository.getAverageWeightByYear(b.minYear, { brand: b.brand });
+      const lastYearData = vehicleRepository.getAverageWeightByYear(b.maxYear, { brand: b.brand });
+      const totalCount = vehicleRepository.count({ brand: b.brand });
+
+      if (!firstYearData || !lastYearData) continue;
+
+      const totalIncreaseKg = Number((lastYearData.avgWeight - firstYearData.avgWeight).toFixed(1));
+      const totalIncreasePercent = Number(((lastYearData.avgWeight - firstYearData.avgWeight) / firstYearData.avgWeight * 100).toFixed(1));
+
+      results.push({
+        brand: b.brand,
+        totalIncreaseKg,
+        totalIncreasePercent,
+        firstYearAvg: firstYearData.avgWeight,
+        lastYearAvg: lastYearData.avgWeight,
+        firstYear: b.minYear,
+        lastYear: b.maxYear,
+        vehicleCount: totalCount,
+      });
+    }
+
+    return results.sort((a, b) => sortBy === 'percent' ? b.totalIncreasePercent - a.totalIncreasePercent : b.totalIncreaseKg - a.totalIncreaseKg);
+  }
+
+  getAllSegmentWeightTrends(): SegmentWeightTrend[] {
+    const segments = vehicleRepository.getSegmentsWithMultipleYears();
+    const results: SegmentWeightTrend[] = [];
+
+    for (const s of segments) {
+      const yearlyData = vehicleRepository.getYearlyAverageWeightsBySegment(s.segment);
+      if (yearlyData.length < 2) continue;
+
+      const firstYear = yearlyData[0];
+      const lastYear = yearlyData[yearlyData.length - 1];
+      const totalIncreaseKg = Number((lastYear.avgWeight - firstYear.avgWeight).toFixed(1));
+      const totalIncreasePercent = Number(((lastYear.avgWeight - firstYear.avgWeight) / firstYear.avgWeight * 100).toFixed(1));
+
+      results.push({
+        segment: s.segment,
+        segmentName: SEGMENT_NAMES[s.segment],
+        trend: yearlyData.map(d => ({
+          year: d.year,
+          avgCurbWeight: d.avgWeight,
+          vehicleCount: d.count,
+        })),
+        totalIncreaseKg,
+        totalIncreasePercent,
+        firstYear: s.minYear,
+        lastYear: s.maxYear,
+      });
+    }
+
+    return results.sort((a, b) => b.totalIncreaseKg - a.totalIncreaseKg);
+  }
+
+  getSegmentWeightTrend(segment: Segment): SegmentWeightTrend | null {
+    const yearlyData = vehicleRepository.getYearlyAverageWeightsBySegment(segment);
+    if (yearlyData.length < 2) return null;
+
+    const firstYear = yearlyData[0];
+    const lastYear = yearlyData[yearlyData.length - 1];
+    const totalIncreaseKg = Number((lastYear.avgWeight - firstYear.avgWeight).toFixed(1));
+    const totalIncreasePercent = Number(((lastYear.avgWeight - firstYear.avgWeight) / firstYear.avgWeight * 100).toFixed(1));
+
+    return {
+      segment,
+      segmentName: SEGMENT_NAMES[segment],
+      trend: yearlyData.map(d => ({
+        year: d.year,
+        avgCurbWeight: d.avgWeight,
+        vehicleCount: d.count,
+      })),
+      totalIncreaseKg,
+      totalIncreasePercent,
+      firstYear: firstYear.year,
+      lastYear: lastYear.year,
+    };
+  }
+
+  getSegmentWeightRanking(sortBy: 'kg' | 'percent' = 'kg'): SegmentWeightTrend[] {
+    const trends = this.getAllSegmentWeightTrends();
+    return trends.sort((a, b) => sortBy === 'kg' ? b.totalIncreaseKg - a.totalIncreaseKg : b.totalIncreasePercent - a.totalIncreasePercent);
+  }
+
+  parseFilterQuery(query: any): FilterOptions {
+    return parseFilterQuery(query);
   }
 }
 
