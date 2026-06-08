@@ -1,37 +1,52 @@
-import db from '../database';
-import { VehicleRecord, PowerType, Segment, FilterOptions } from '../types';
+import db from "../database";
+import { VehicleRecord, PowerType, Segment, FilterOptions } from "../types";
 
 const VALID_SEGMENTS: Segment[] = [
-  'A00级', 'A0级', 'A级', 'B级', 'C级', 'D级',
-  '紧凑SUV', '中型SUV', '中大型SUV', '大型SUV',
-  '中型MPV', '中大型MPV', '大型MPV', '跑车', '皮卡'
+  "A00级",
+  "A0级",
+  "A级",
+  "B级",
+  "C级",
+  "D级",
+  "紧凑SUV",
+  "中型SUV",
+  "中大型SUV",
+  "大型SUV",
+  "中型MPV",
+  "中大型MPV",
+  "大型MPV",
+  "跑车",
+  "皮卡",
 ];
 
-function buildWhereClause(filters?: FilterOptions): { clause: string; params: any[] } {
+function buildWhereClause(filters?: FilterOptions): {
+  clause: string;
+  params: any[];
+} {
   const conditions: string[] = [];
   const params: any[] = [];
 
   if (filters?.brand) {
-    conditions.push('brand = ?');
+    conditions.push("brand = ?");
     params.push(filters.brand);
   }
   if (filters?.segment) {
-    conditions.push('segment = ?');
+    conditions.push("segment = ?");
     params.push(filters.segment);
   }
   if (filters?.powerType) {
-    conditions.push('power_type = ?');
+    conditions.push("power_type = ?");
     params.push(filters.powerType);
   }
 
   return {
-    clause: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
-    params
+    clause: conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "",
+    params,
   };
 }
 
 export class VehicleRepository {
-  create(record: Omit<VehicleRecord, 'id' | 'createdAt'>): number {
+  create(record: Omit<VehicleRecord, "id" | "createdAt">): number {
     const stmt = db.prepare(`
       INSERT INTO vehicle_records (model_name, brand, segment, launch_year, curb_weight, power_type)
       VALUES (@modelName, @brand, @segment, @launchYear, @curbWeight, @powerType)
@@ -47,7 +62,7 @@ export class VehicleRepository {
     return Number(result.lastInsertRowid);
   }
 
-  bulkCreate(records: Array<Omit<VehicleRecord, 'id' | 'createdAt'>>): void {
+  bulkCreate(records: Array<Omit<VehicleRecord, "id" | "createdAt">>): void {
     const insertMany = db.transaction((recs: typeof records) => {
       const stmt = db.prepare(`
         INSERT INTO vehicle_records (model_name, brand, segment, launch_year, curb_weight, power_type)
@@ -81,12 +96,21 @@ export class VehicleRepository {
   }
 
   findByYear(year: number, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['launch_year = ?'];
+    const conditions: string[] = ["launch_year = ?"];
     const params: any[] = [year];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -98,12 +122,21 @@ export class VehicleRepository {
     return stmt.all(...params) as VehicleRecord[];
   }
 
-  findByPowerType(powerType: PowerType, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['power_type = ?'];
+  findByPowerType(
+    powerType: PowerType,
+    filters?: FilterOptions,
+  ): VehicleRecord[] {
+    const conditions: string[] = ["power_type = ?"];
     const params: any[] = [powerType];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -116,11 +149,17 @@ export class VehicleRepository {
   }
 
   findByBrand(brand: string, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['brand = ?'];
+    const conditions: string[] = ["brand = ?"];
     const params: any[] = [brand];
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -133,11 +172,17 @@ export class VehicleRepository {
   }
 
   findBySegment(segment: Segment, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['segment = ?'];
+    const conditions: string[] = ["segment = ?"];
     const params: any[] = [segment];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -149,7 +194,9 @@ export class VehicleRepository {
     return stmt.all(...params) as VehicleRecord[];
   }
 
-  getYearlyAverageWeights(filters?: FilterOptions): Array<{ year: number; avgWeight: number; count: number }> {
+  getYearlyAverageWeights(
+    filters?: FilterOptions,
+  ): Array<{ year: number; avgWeight: number; count: number }> {
     const { clause, params } = buildWhereClause(filters);
     const stmt = db.prepare(`
       SELECT launch_year as year,
@@ -160,27 +207,48 @@ export class VehicleRepository {
       GROUP BY launch_year
       ORDER BY launch_year ASC
     `);
-    return stmt.all(...params) as Array<{ year: number; avgWeight: number; count: number }>;
+    return stmt.all(...params) as Array<{
+      year: number;
+      avgWeight: number;
+      count: number;
+    }>;
   }
 
-  getAverageWeightByYear(year: number, filters?: FilterOptions): { avgWeight: number; count: number } | null {
-    const conditions: string[] = ['launch_year = ?'];
+  getAverageWeightByYear(
+    year: number,
+    filters?: FilterOptions,
+  ): { avgWeight: number; count: number } | null {
+    const conditions: string[] = ["launch_year = ?"];
     const params: any[] = [year];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT ROUND(AVG(curb_weight), 1) as avgWeight, COUNT(*) as count
       FROM vehicle_records
       ${whereClause}
     `);
-    const result = stmt.get(...params) as { avgWeight: number | null; count: number };
+    const result = stmt.get(...params) as {
+      avgWeight: number | null;
+      count: number;
+    };
     if (result.count === 0) return null;
     return { avgWeight: result.avgWeight || 0, count: result.count };
   }
 
-  getAverageWeightByPowerType(filters?: FilterOptions): Array<{ powerType: PowerType; avgWeight: number; count: number }> {
+  getAverageWeightByPowerType(
+    filters?: FilterOptions,
+  ): Array<{ powerType: PowerType; avgWeight: number; count: number }> {
     const { clause, params } = buildWhereClause(filters);
     const stmt = db.prepare(`
       SELECT power_type as powerType,
@@ -191,16 +259,32 @@ export class VehicleRepository {
       GROUP BY power_type
       ORDER BY avgWeight DESC
     `);
-    return stmt.all(...params) as Array<{ powerType: PowerType; avgWeight: number; count: number }>;
+    return stmt.all(...params) as Array<{
+      powerType: PowerType;
+      avgWeight: number;
+      count: number;
+    }>;
   }
 
-  getVehiclesHeavierThan(weightThreshold: number, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['curb_weight > ?'];
+  getVehiclesHeavierThan(
+    weightThreshold: number,
+    filters?: FilterOptions,
+  ): VehicleRecord[] {
+    const conditions: string[] = ["curb_weight > ?"];
     const params: any[] = [weightThreshold];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -212,13 +296,26 @@ export class VehicleRepository {
     return stmt.all(...params) as VehicleRecord[];
   }
 
-  getVehiclesByWeightRange(minWeight: number, maxWeight: number, filters?: FilterOptions): VehicleRecord[] {
-    const conditions: string[] = ['curb_weight >= ?', 'curb_weight <= ?'];
+  getVehiclesByWeightRange(
+    minWeight: number,
+    maxWeight: number,
+    filters?: FilterOptions,
+  ): VehicleRecord[] {
+    const conditions: string[] = ["curb_weight >= ?", "curb_weight < ?"];
     const params: any[] = [minWeight, maxWeight];
-    if (filters?.brand) { conditions.push('brand = ?'); params.push(filters.brand); }
-    if (filters?.segment) { conditions.push('segment = ?'); params.push(filters.segment); }
-    if (filters?.powerType) { conditions.push('power_type = ?'); params.push(filters.powerType); }
-    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+    if (filters?.brand) {
+      conditions.push("brand = ?");
+      params.push(filters.brand);
+    }
+    if (filters?.segment) {
+      conditions.push("segment = ?");
+      params.push(filters.segment);
+    }
+    if (filters?.powerType) {
+      conditions.push("power_type = ?");
+      params.push(filters.powerType);
+    }
+    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const stmt = db.prepare(`
       SELECT id, model_name as modelName, brand, segment, launch_year as launchYear,
              curb_weight as curbWeight, power_type as powerType,
@@ -230,7 +327,9 @@ export class VehicleRepository {
     return stmt.all(...params) as VehicleRecord[];
   }
 
-  getWeightDistribution(filters?: FilterOptions): Array<{ weightBucket: string; count: number }> {
+  getWeightDistribution(
+    filters?: FilterOptions,
+  ): Array<{ weightBucket: string; count: number }> {
     const { clause, params } = buildWhereClause(filters);
     const stmt = db.prepare(`
       SELECT
@@ -247,7 +346,10 @@ export class VehicleRepository {
       GROUP BY weightBucket
       ORDER BY MIN(curb_weight)
     `);
-    return stmt.all(...params) as Array<{ weightBucket: string; count: number }>;
+    return stmt.all(...params) as Array<{
+      weightBucket: string;
+      count: number;
+    }>;
   }
 
   getAllBrands(): string[] {
@@ -257,7 +359,7 @@ export class VehicleRepository {
       ORDER BY brand ASC
     `);
     const result = stmt.all() as Array<{ brand: string }>;
-    return result.map(r => r.brand);
+    return result.map((r) => r.brand);
   }
 
   getAllSegments(): Segment[] {
@@ -267,10 +369,15 @@ export class VehicleRepository {
       ORDER BY segment ASC
     `);
     const result = stmt.all() as Array<{ segment: Segment }>;
-    return result.map(r => r.segment);
+    return result.map((r) => r.segment);
   }
 
-  getBrandsWithMultipleYears(): Array<{ brand: string; yearCount: number; minYear: number; maxYear: number }> {
+  getBrandsWithMultipleYears(): Array<{
+    brand: string;
+    yearCount: number;
+    minYear: number;
+    maxYear: number;
+  }> {
     const stmt = db.prepare(`
       SELECT brand,
              COUNT(DISTINCT launch_year) as yearCount,
@@ -281,10 +388,17 @@ export class VehicleRepository {
       HAVING yearCount >= 2
       ORDER BY yearCount DESC, brand ASC
     `);
-    return stmt.all() as Array<{ brand: string; yearCount: number; minYear: number; maxYear: number }>;
+    return stmt.all() as Array<{
+      brand: string;
+      yearCount: number;
+      minYear: number;
+      maxYear: number;
+    }>;
   }
 
-  getYearlyAverageWeightsByBrand(brand: string): Array<{ year: number; avgWeight: number; count: number }> {
+  getYearlyAverageWeightsByBrand(
+    brand: string,
+  ): Array<{ year: number; avgWeight: number; count: number }> {
     const stmt = db.prepare(`
       SELECT launch_year as year,
              ROUND(AVG(curb_weight), 1) as avgWeight,
@@ -294,10 +408,19 @@ export class VehicleRepository {
       GROUP BY launch_year
       ORDER BY launch_year ASC
     `);
-    return stmt.all(brand) as Array<{ year: number; avgWeight: number; count: number }>;
+    return stmt.all(brand) as Array<{
+      year: number;
+      avgWeight: number;
+      count: number;
+    }>;
   }
 
-  getSegmentsWithMultipleYears(): Array<{ segment: Segment; yearCount: number; minYear: number; maxYear: number }> {
+  getSegmentsWithMultipleYears(): Array<{
+    segment: Segment;
+    yearCount: number;
+    minYear: number;
+    maxYear: number;
+  }> {
     const stmt = db.prepare(`
       SELECT segment,
              COUNT(DISTINCT launch_year) as yearCount,
@@ -308,10 +431,17 @@ export class VehicleRepository {
       HAVING yearCount >= 2
       ORDER BY yearCount DESC, segment ASC
     `);
-    return stmt.all() as Array<{ segment: Segment; yearCount: number; minYear: number; maxYear: number }>;
+    return stmt.all() as Array<{
+      segment: Segment;
+      yearCount: number;
+      minYear: number;
+      maxYear: number;
+    }>;
   }
 
-  getYearlyAverageWeightsBySegment(segment: Segment): Array<{ year: number; avgWeight: number; count: number }> {
+  getYearlyAverageWeightsBySegment(
+    segment: Segment,
+  ): Array<{ year: number; avgWeight: number; count: number }> {
     const stmt = db.prepare(`
       SELECT launch_year as year,
              ROUND(AVG(curb_weight), 1) as avgWeight,
@@ -321,30 +451,40 @@ export class VehicleRepository {
       GROUP BY launch_year
       ORDER BY launch_year ASC
     `);
-    return stmt.all(segment) as Array<{ year: number; avgWeight: number; count: number }>;
+    return stmt.all(segment) as Array<{
+      year: number;
+      avgWeight: number;
+      count: number;
+    }>;
   }
 
   deleteAll(): void {
-    db.prepare('DELETE FROM vehicle_records').run();
+    db.prepare("DELETE FROM vehicle_records").run();
   }
 
   count(filters?: FilterOptions): number {
     const { clause, params } = buildWhereClause(filters);
-    const stmt = db.prepare(`SELECT COUNT(*) as count FROM vehicle_records ${clause}`);
+    const stmt = db.prepare(
+      `SELECT COUNT(*) as count FROM vehicle_records ${clause}`,
+    );
     const result = stmt.get(...params) as { count: number };
     return result.count;
   }
 
   getMinYear(filters?: FilterOptions): number | null {
     const { clause, params } = buildWhereClause(filters);
-    const stmt = db.prepare(`SELECT MIN(launch_year) as minYear FROM vehicle_records ${clause}`);
+    const stmt = db.prepare(
+      `SELECT MIN(launch_year) as minYear FROM vehicle_records ${clause}`,
+    );
     const result = stmt.get(...params) as { minYear: number | null };
     return result.minYear;
   }
 
   getMaxYear(filters?: FilterOptions): number | null {
     const { clause, params } = buildWhereClause(filters);
-    const stmt = db.prepare(`SELECT MAX(launch_year) as maxYear FROM vehicle_records ${clause}`);
+    const stmt = db.prepare(
+      `SELECT MAX(launch_year) as maxYear FROM vehicle_records ${clause}`,
+    );
     const result = stmt.get(...params) as { maxYear: number | null };
     return result.maxYear;
   }

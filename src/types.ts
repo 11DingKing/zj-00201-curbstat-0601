@@ -2,6 +2,21 @@ export type PowerType = "纯电" | "插混" | "增程";
 
 export type WeightClass = "轻量" | "中等" | "偏重";
 
+export const WEIGHT_CLASS_RANGES: Record<
+  WeightClass,
+  { min: number; max: number }
+> = {
+  轻量: { min: 0, max: 1600 },
+  中等: { min: 1600, max: 2000 },
+  偏重: { min: 2000, max: Infinity },
+};
+
+export const MINIMUM_SAMPLE_SIZE = 5;
+export const MINIMUM_DENOMINATOR = 1;
+export const MAX_REASONABLE_GROWTH_PERCENT = 100;
+export const MIN_REASONABLE_WEIGHT = 500;
+export const LIGHT_TRUCK_THRESHOLD = 2500;
+
 export type Segment =
   | "A00级"
   | "A0级"
@@ -36,6 +51,8 @@ export interface YearlyStats {
   avgCurbWeight: number;
   yearOverYearGrowth: number | null;
   growthKg: number | null;
+  isGrowthReliable: boolean;
+  reliabilityNote?: string;
 }
 
 export interface ComparisonResult {
@@ -43,8 +60,12 @@ export interface ComparisonResult {
   targetYear: number;
   baseYearAvgWeight: number;
   targetYearAvgWeight: number;
-  weightIncreaseKg: number;
-  weightIncreasePercent: number;
+  baseYearVehicleCount: number;
+  targetYearVehicleCount: number;
+  weightIncreaseKg: number | null;
+  weightIncreasePercent: number | null;
+  isReliable: boolean;
+  reliabilityNote?: string;
 }
 
 export interface WeightClassStats {
@@ -57,6 +78,8 @@ export interface PowerTypeStats {
   powerType: PowerType;
   vehicleCount: number;
   avgCurbWeight: number;
+  isStatisticallySignificant: boolean;
+  reliabilityNote?: string;
 }
 
 export interface AbnormalVehicle {
@@ -83,21 +106,25 @@ export interface BrandTrendDataPoint {
 export interface BrandWeightTrend {
   brand: string;
   trend: BrandTrendDataPoint[];
-  totalIncreaseKg: number;
-  totalIncreasePercent: number;
+  totalIncreaseKg: number | null;
+  totalIncreasePercent: number | null;
   firstYear: number;
   lastYear: number;
+  isReliable: boolean;
+  reliabilityNote?: string;
 }
 
 export interface BrandRankingItem {
   brand: string;
-  totalIncreaseKg: number;
-  totalIncreasePercent: number;
+  totalIncreaseKg: number | null;
+  totalIncreasePercent: number | null;
   firstYearAvg: number;
   lastYearAvg: number;
   firstYear: number;
   lastYear: number;
   vehicleCount: number;
+  isReliable: boolean;
+  reliabilityNote?: string;
 }
 
 export interface SegmentTrendDataPoint {
@@ -110,10 +137,12 @@ export interface SegmentWeightTrend {
   segment: Segment;
   segmentName: string;
   trend: SegmentTrendDataPoint[];
-  totalIncreaseKg: number;
-  totalIncreasePercent: number;
+  totalIncreaseKg: number | null;
+  totalIncreasePercent: number | null;
   firstYear: number;
   lastYear: number;
+  isReliable: boolean;
+  reliabilityNote?: string;
 }
 
 export interface FilterOptions {
