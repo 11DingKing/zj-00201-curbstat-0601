@@ -31,6 +31,18 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_curb_weight ON vehicle_records(curb_weight);
   CREATE INDEX IF NOT EXISTS idx_brand ON vehicle_records(brand);
   CREATE INDEX IF NOT EXISTS idx_segment ON vehicle_records(segment);
+
+  CREATE TABLE IF NOT EXISTS fuel_vehicle_references (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    segment TEXT NOT NULL UNIQUE,
+    segment_name TEXT NOT NULL,
+    fuel_avg_weight INTEGER NOT NULL,
+    typical_models TEXT NOT NULL,
+    data_source TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_fuel_segment ON fuel_vehicle_references(segment);
 `);
 
 export default db;

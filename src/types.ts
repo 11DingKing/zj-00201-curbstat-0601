@@ -150,3 +150,111 @@ export interface FilterOptions {
   segment?: Segment;
   powerType?: PowerType;
 }
+
+export interface FuelVehicleReference {
+  id?: number;
+  segment: Segment;
+  segmentName: string;
+  fuelAvgWeight: number;
+  typicalModels: string;
+  dataSource: string;
+  createdAt?: string;
+}
+
+export interface PredictionDataPoint {
+  year: number;
+  predictedWeight: number;
+  lowerBound: number;
+  upperBound: number;
+  isPrediction: boolean;
+  confidence: number;
+}
+
+export interface WeightPredictionResult {
+  historicalData: TrendDataPoint[];
+  predictions: PredictionDataPoint[];
+  forecastYears: number;
+  lastKnownWeight: number;
+  predictedWeight3Years: number;
+  totalProjectedIncreaseKg: number;
+  totalProjectedIncreasePercent: number;
+  averageAnnualGrowthKg: number;
+  averageAnnualGrowthPercent: number;
+  isReliable: boolean;
+  reliabilityNote?: string;
+}
+
+export interface WarningThreshold {
+  annualGrowthPercentThreshold: number;
+  threeYearGrowthPercentThreshold: number;
+  overweightPercentThreshold: number;
+}
+
+export const DEFAULT_WARNING_THRESHOLDS: WarningThreshold = {
+  annualGrowthPercentThreshold: 5,
+  threeYearGrowthPercentThreshold: 15,
+  overweightPercentThreshold: 20,
+};
+
+export interface BrandWarning {
+  brand: string;
+  warningType: "annual_growth" | "projected_growth" | "overweight";
+  warningLevel: "caution" | "warning" | "critical";
+  currentAvgWeight: number;
+  metricValue: number;
+  threshold: number;
+  excessPercent: number;
+  description: string;
+  relatedModels: VehicleRecord[];
+}
+
+export interface ModelWarning {
+  modelName: string;
+  brand: string;
+  segment: Segment;
+  launchYear: number;
+  curbWeight: number;
+  powerType: PowerType;
+  warningType: "overweight";
+  warningLevel: "caution" | "warning" | "critical";
+  fuelReferenceWeight: number;
+  overweightKg: number;
+  overweightPercent: number;
+  threshold: number;
+  excessPercent: number;
+}
+
+export interface WarningSummary {
+  thresholds: WarningThreshold;
+  brandWarnings: BrandWarning[];
+  modelWarnings: ModelWarning[];
+  brandWarningCount: number;
+  modelWarningCount: number;
+  criticalCount: number;
+  warningCount: number;
+  cautionCount: number;
+}
+
+export interface VehicleWithFuelComparison extends VehicleRecord {
+  fuelReferenceWeight: number;
+  overweightKg: number;
+  overweightPercent: number;
+}
+
+export interface BrandRankingWithFuelComparison extends BrandRankingItem {
+  avgOverweightPercent: number | null;
+  avgOverweightKg: number | null;
+  modelsWithOverweightData: number;
+}
+
+export interface FuelComparisonSummary {
+  segment: Segment;
+  segmentName: string;
+  fuelAvgWeight: number;
+  evAvgWeight: number;
+  avgOverweightKg: number;
+  avgOverweightPercent: number;
+  evModelCount: number;
+  overweightModelCount: number;
+  criticalOverweightCount: number;
+}

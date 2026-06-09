@@ -1,5 +1,11 @@
 import db from "../database";
-import { VehicleRecord, PowerType, Segment, FilterOptions } from "../types";
+import {
+  VehicleRecord,
+  PowerType,
+  Segment,
+  FilterOptions,
+  FuelVehicleReference,
+} from "../types";
 
 const VALID_SEGMENTS: Segment[] = [
   "A00级",
@@ -491,6 +497,79 @@ export class VehicleRepository {
 
   isValidSegment(segment: string): segment is Segment {
     return VALID_SEGMENTS.includes(segment as Segment);
+  }
+
+  createFuelReference(
+    record: Omit<FuelVehicleReference, "id" | "createdAt">,
+  ): number {
+    const stmt = db.prepare(`
+      INSERT INTO fuel_vehicle_references (segment, segment_name, fuel_avg_weight, typical_models, data_source)
+      VALUES (@segment, @segmentName, @fuelAvgWeight, @typicalModels, @dataSource)
+    `);
+    const result = stmt.run({
+      segment: record.segment,
+      segmentName: record.segmentName,
+      fuelAvgWeight: record.fuelAvgWeight,
+      typicalModels: record.typicalModels,
+      dataSource: record.dataSource,
+    });
+    return Number(result.lastInsertRowid);
+  }
+
+  bulkCreateFuelReferences(
+    records: Array<Omit<FuelVehicleReference, "id" | "createdAt">>,
+  ): void {
+    const insertMany = db.transaction((recs: typeof records) => {
+      const stmt = db.prepare(`
+        INSERT OR REPLACE INTO fuel_vehicle_references (segment, segment_name, fuel_avg_weight, typical_models, data_source)
+        VALUES (@segment, @segmentName, @fuelAvgWeight, @typicalModels, @dataSource)
+      `);
+      for (const rec of recs) {
+        stmt.run({
+          segment: rec.segment,
+          segmentName: rec.segmentName,
+          fuelAvgWeight: rec.fuelAvgWeight,
+          typicalModels: rec.typicalModels,
+          dataSource: rec.dataSource,
+        });
+      }
+    });
+    insertMany(records);
+  }
+
+  findAllFuelReferences(): FuelVehicleReference[] {
+    const stmt = db.prepare(`
+      SELECT id, segment, segment_name as segmentName, fuel_avg_weight as fuelAvgWeight,
+             typical_models as typicalModels, data_source as dataSource,
+             created_at as createdAt
+      FROM fuel_vehicle_references
+      ORDER BY segment ASC
+    `);
+    return stmt.all() as FuelVehicleReference[];
+  }
+
+  findFuelReferenceBySegment(segment: Segment): FuelVehicleReference | null {
+    const stmt = db.prepare(`
+      SELECT id, segment, segment_name as segmentName, fuel_avg_weight as fuelAvgWeight,
+             typical_models as typicalModels, data_source as dataSource,
+             created_at as createdAt
+      FROM fuel_vehicle_references
+      WHERE segment = ?
+    `);
+    const result = stmt.get(segment) as FuelVehicleReference | undefined;
+    return result || null;
+  }
+
+  countFuelReferences(): number {
+    const stmt = db.prepare(
+      "SELECT COUNT(*) as count FROM fuel_vehicle_references",
+    );
+    const result = stmt.get() as { count: number };
+    return result.count;
+  }
+
+  deleteAllFuelReferences(): void {
+    db.prepare("DELETE FROM fuel_vehicle_references").run();
   }
 }
 

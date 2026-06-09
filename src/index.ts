@@ -40,6 +40,7 @@ app.listen(PORT, () => {
     ║   API 端点:                                              ║
     ║   GET  /api/health                              健康检查   ║
     ║   GET  /api/vehicles                            所有记录   ║
+    ║   GET  /api/vehicles/with-fuel-comparison 含燃油对比的记录  ║
     ║   GET  /api/vehicles/brands                         品牌列表║
     ║   GET  /api/vehicles/segments                       级别列表║
     ║   GET  /api/vehicles/year/:year                 按年查询   ║
@@ -58,6 +59,28 @@ app.listen(PORT, () => {
     ║   GET  /api/vehicles/stats/segment/trends   所有级别增重趋势║
     ║   GET  /api/vehicles/stats/segment/trend/:seg  单级别增重趋势║
     ║   GET  /api/vehicles/stats/segment/ranking 级别增重排名     ║
+    ║                                                          ║
+    ║   ━━━━━━━━━━━━━━━━ 趋势研判新接口 ━━━━━━━━━━━━━━━━        ║
+    ║                                                          ║
+    ║   🔮 预测接口:                                           ║
+    ║   GET  /api/vehicles/stats/prediction             整体预测  ║
+    ║   GET  /api/vehicles/stats/prediction/brand/:brand 品牌预测 ║
+    ║   GET  /api/vehicles/stats/prediction/segment/:seg 级别预测║
+    ║        参数: forecastYears (1-10, 默认3年)               ║
+    ║                                                          ║
+    ║   ⚠️  预警接口:                                          ║
+    ║   GET  /api/vehicles/stats/warnings               预警总览  ║
+    ║        参数: annualGrowthThreshold, threeYearGrowthThreshold, overweightThreshold ║
+    ║                                                          ║
+    ║   ⛽ 燃油对比接口:                                       ║
+    ║   GET  /api/vehicles/stats/fuel-comparison        级别对比汇总║
+    ║   GET  /api/vehicles/stats/brand/ranking-with-fuel 含超重的品牌排名║
+    ║        参数: sortBy (percent/kg/overweight)               ║
+    ║                                                          ║
+    ║   📊 燃油参照数据接口:                                   ║
+    ║   GET  /api/vehicles/fuel-references              所有参照  ║
+    ║   GET  /api/vehicles/fuel-references/:segment     单级别参照 ║
+    ║                                                          ║
     ║   POST /api/vehicles                            添加记录   ║
     ║   POST /api/vehicles/bulk                       批量添加   ║
     ║                                                          ║
