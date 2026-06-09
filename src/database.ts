@@ -7,7 +7,8 @@ if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-const dbPath = path.join(dataDir, "curbstat.db");
+const dbName = process.env.CURBSTAT_DB_NAME || "curbstat.db";
+const dbPath = path.join(dataDir, dbName);
 
 const db: Database.Database = new Database(dbPath);
 
